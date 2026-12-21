@@ -1,0 +1,6 @@
+include LICENSE NOTICE CITATION.cff CONTRIBUTING.md README.md pyproject.toml setup.py
+recursive-include gfac *.py *.c *.h *.cu
+recursive-include csrc *.c *.h *.f *.f90 *.inc
+recursive-include tests *.py
+recursive-include benchmarks *.py
+global-exclude *.so *.o *.a *.pyc __pycache__
