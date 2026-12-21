@@ -1,0 +1,30 @@
+gFAC — GPU-Native, Zero-ASCII, Thermodynamically Closed Relativistic Atomic Data Engine
+Copyright (C) 2026 Zhiyan Tang and contributors
+
+This project is free software distributed under the terms of the GNU General
+Public License v3.0 or later (see LICENSE).
+
+==============================================================================
+Third-Party / Upstream Attribution
+==============================================================================
+
+1. Flexible Atomic Code (FAC) — `csrc/`
+   Copyright (C) 2001–2026 Ming Feng Gu
+   Upstream repository: https://github.com/flexible-atomic-code/fac
+   License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+   `gFAC` vendors the relativistic configuration parser, Dirac-Fock-Slater
+   self-consistent central potential (`OptimizeRadial`), bound-orbital radial
+   solver, and Racah-Wigner angular recoupling libraries from Ming Feng Gu's
+   Flexible Atomic Code (`fac`, commit `40a8f70` / #867) under `csrc/`, with
+   `csrc/python/fac.c` adapted to initialize as `gfac._fac` (`PyInit__fac`).
+
+   All users publishing scientific results computed with `gFAC` should cite
+   both `gFAC` and Ming Feng Gu's original FAC reference:
+     M. F. Gu, "The flexible atomic code," Can. J. Phys. 86, 675–689 (2008).
+
+2. Bundled Netlib Mathematical Subroutines (`csrc/blas`, `csrc/lapack`,
+   `csrc/ode`, `csrc/minpack`, `csrc/quadpack`, `csrc/toms`, `csrc/mpfun`,
+   `csrc/coul`, `csrc/modqed`)
+   Included via upstream FAC under their respective permissive/GPL-compatible
+   scientific software licenses.

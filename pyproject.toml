@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gfac"
+version = "0.1.0"
+description = "gFAC: GPU-Native, Zero-ASCII, Thermodynamically Closed Relativistic Atomic Data Engine"
+readme = "README.md"
+license = {text = "GPL-3.0-or-later"}
+requires-python = ">=3.10"
+authors = [
+  {name = "Zhiyan Tang"},
+]
+keywords = [
+  "atomic-physics",
+  "plasma-physics",
+  "relativistic-dirac",
+  "distorted-wave",
+  "cuda",
+  "pytorch",
+  "nlte",
+  "fac",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: C",
+  "Programming Language :: Fortran",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+  "numpy>=1.22",
+  "torch>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/tzy20/gFAC"
+Repository = "https://github.com/tzy20/gFAC"
+Issues = "https://github.com/tzy20/gFAC/issues"
+
+[project.scripts]
+gfac-inp = "gfac.inp:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

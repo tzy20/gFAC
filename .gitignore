@@ -1,0 +1,23 @@
+# Native extensions & build caches
+*.so
+*.o
+*.a
+*.mod
+*.pyd
+*.dll
+_build_cache/
+build/
+dist/
+*.egg-info/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Test & benchmark outputs
+*.npz
+*.json
+!benchmarks/*.json
+*.out
+*.log

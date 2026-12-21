@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+title: "gFAC: GPU-Native, Zero-ASCII, Thermodynamically Closed Relativistic Atomic Data Engine"
+message: "If you use gFAC in your research, please cite both gFAC and M. F. Gu's original Flexible Atomic Code (FAC)."
+type: software
+authors:
+  - family-names: Tang
+    given-names: Zhiyan
+version: 0.1.0
+date-released: "2026-12-21"
+license: GPL-3.0-or-later
+url: "https://github.com/tzy20/gFAC"
+repository-code: "https://github.com/tzy20/gFAC"
+keywords:
+  - atomic physics
+  - relativistic atomic structure
+  - distorted-wave collision cross sections
+  - CUDA
+  - PyTorch
+  - NLTE plasma spectroscopy
+references:
+  - type: article
+    authors:
+      - family-names: Gu
+        given-names: Ming Feng
+    title: "The flexible atomic code"
+    journal: "Canadian Journal of Physics"
+    volume: 86
+    issue: 5
+    start: 675
+    end: 689
+    year: 2008
+    doi: "10.1139/p07-197"
