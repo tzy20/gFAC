@@ -219,7 +219,7 @@ gfac/
 │   ├── _radial_cuda.cu      # CUDA sm_70+ radial kernels
 │   ├── _bridge.c            # Zero-ASCII OpenMP C bridge into vendored libfac
 │   └── build_ext.py         # Parallel standalone C/Fortran/CUDA builder
-├── csrc/                    # Vendored GPLv3 libfac C/Fortran core (FAC #867 + Netlib math libs)
+├── csrc/                    # Vendored GPLv3 libfac C/Fortran core (FAC #870 + Netlib math libs)
 ├── tests/                   # Fast CPU/host mathematical & isolation unit tests
 ├── benchmarks/              # End-to-end GPU accuracy & speedup referee suites against stock FAC
 ├── CITATION.cff             # Citation metadata (gFAC + Gu 2008)

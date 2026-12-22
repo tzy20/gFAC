@@ -991,6 +991,7 @@ int IonizeStrengthUTA0(double *qku, double *qkc, double *te,
     logx[i] = log(x[i]);
     xeg[i] = x[i];
   }
+  w0 = 1.0/(w0*ConfigDegeneracy(ns-1, &idatum->bra[1]));
   bethe = 0.0;
   if (qk_mode == QK_CB) {
     for (u = abs(i0); u <= abs(i1); u++) {
@@ -1001,7 +1002,7 @@ int IonizeStrengthUTA0(double *qku, double *qkc, double *te,
       for (j = 0; j < NPARAMS; j++) {
 	qkd[j] = (cbo_params[ip+klb][j]/(*te)) * (PI/2.0);
       }
-      c = 2*abs(u0)/w0;
+      c = 2*abs(u0)*w0;
       for (i = 0; i < NPARAMS; i++) {
 	qkc[i] += qkd[i]*c;
       }
@@ -1011,7 +1012,7 @@ int IonizeStrengthUTA0(double *qku, double *qkc, double *te,
     CIRadialQkFromFit(NPARAMS, qkc, n_usr, xusr, log_xusr, qku);
   } else {
     for (u = abs(i0); u <= abs(i1); u++) {
-      c = 2*abs(u0)/w0;
+      c = 2*abs(u0)*w0;
       kb = OrbitalIndex(idatum->s[1].n, u0, 0.0);
       orb = GetOrbital(kb);
       klb = IonizeStrengthUTA0I(qkd, te, &be0, orb, x, logx);
@@ -1111,7 +1112,7 @@ int IonizeStrengthUTA(double *qku, double *qkc, double *te,
 			   lev2->iham, lev1->iham,
 			   lev2->pb, lev1->pb, &qb);
     if (r < 0) return r;
-    wb = qb*(lev1->ilev+1.0);
+    wb = qb*(lev1->ilev+1.0)*(lev2->ilev+1.0);
     for (ie = 0; ie < n_usr; ie++) {
       qku[ie] *= wb;
     }
@@ -1143,7 +1144,7 @@ int IonizeStrengthUTA(double *qku, double *qkc, double *te,
       }
       if (r < 0) continue;
       wb = lev1->mixing[t]*lev1->mixing[t];
-      wb *= (j+1.0)*qb;
+      wb *= (j+1.0)*(lev2->ilev+1.0)*qb;
       if (wb > wm) {
 	klb = r;
 	wm = wb;
@@ -1180,8 +1181,7 @@ int IonizeStrengthUTA(double *qku, double *qkc, double *te,
       if (r < 0) continue;
       c = GetConfig(s);
       wb = lev2->mixing[t]*lev2->mixing[t];
-      wb *= (lev1->ilev+1.0)*qb;
-      wb *= (j+1.0)/fabs(c->sweight);
+      wb *= (lev1->ilev+1.0)*(j+1.0)*qb;
       if (wb > wm) {
 	klb = r;
 	wm = wb;
@@ -1629,7 +1629,8 @@ int PrepCIHeader(CI_HEADER *h, int nele) {
   return NPARAMS;
 }
 
-int SaveIonization0(int nb, int *b, int nf, int *f, char *fn) {
+int SaveIonization0(int nb, int *b, int nf, int *f,
+		    int auta, double emin, double emax, char *fn) {
   int i, j, k;
   int ie, ip;
   TFILE *file;
@@ -1637,46 +1638,19 @@ int SaveIonization0(int nb, int *b, int nf, int *f, char *fn) {
   CI_RECORD r;
   CI_HEADER ci_hdr;
   F_HEADER fhdr;
-  double delta, emin, emax, e, emax0;
+  double delta, e, emax0;
   double qk[MAXNE], qku[MAXNUSR];
   int nq, nqk, nele;  
   ARRAY subte;
   int isub, n_tegrid0, n_egrid0, n_usr0;
-  int te_set, e_set, usr_set, iuta, auta;
+  int te_set, e_set, usr_set, iuta;
   double c, e0, e1;
   RANDIDX *rid0, *rid1;
   
   double tstart = WallTime();
 
   iuta = IsUTA();
-  if (_ci_uff < 0) {
-    auta = iuta && UTAGrid();
-  } else {
-    auta = 0;
-  }
-  emin = 1E10;
-  emax = 1E-10;
-  k = 0;
-  for (i = 0; i < nb; i++) {
-    lev1 = GetLevel(b[i]);
-    for (j = 0; j < nf; j++) {
-      lev2 = GetLevel(f[j]);
-      e = lev2->energy - lev1->energy;
-      if (e > 0) k++;
-      if (e < emin && e > 0) emin = e;
-      if (e > emax) emax = e;
-      if (_ci_uff < 0) {
-	if (lev1->n_basis > 0 || lev2->n_basis > 0) auta = 0;
-      } else {
-	if (lev1->n_basis == 0 || lev2->n_basis == 0) auta = 1;
-      }
-    }
-  }
-  if (iuta && _ci_uff > 0) auta = 1;
-  
-  if (k == 0) {
-    return 0;
-  }
+
   /*
 #if USE_MPI == 2
   int mr, nr;
@@ -1778,7 +1752,7 @@ int SaveIonization0(int nb, int *b, int nf, int *f, char *fn) {
 	continue;
       }
     }
-    if (_ci_uff < 0 || (fn && !auta)) {
+    if (fn) {
       if (SkipBlock(fhdr.type)) {
 	e0 = e1;
 	continue;
@@ -2022,10 +1996,42 @@ int SaveIonization0(int nb, int *b, int nf, int *f, char *fn) {
 }
 
 int SaveIonization1(int nlow, int *low, int nup, int *up, char *fn) {
-  int i, r;
+  int i, j, k, iuta, auta, r;
+  double emin, emax, e;
+  LEVEL *lev1, *lev2;
+  
+  iuta = IsUTA();
+  if (_ci_uff < 0) {
+    auta = iuta && UTAGrid();
+  } else {
+    auta = 0;
+  }
+  emin = 1E10;
+  emax = 1E-10;
+  k = 0;
+  for (i = 0; i < nlow; i++) {
+    lev1 = GetLevel(low[i]);
+    for (j = 0; j < nup; j++) {
+      lev2 = GetLevel(up[j]);
+      e = lev2->energy - lev1->energy;
+      if (e > 0) k++;
+      if (e < emin && e > 0) emin = e;
+      if (e > emax) emax = e;
+      if (_ci_uff < 0) {
+	if (lev1->n_basis > 0 || lev2->n_basis > 0) auta = 0;
+      } else {
+	if (lev1->n_basis == 0 || lev2->n_basis == 0) auta = 1;
+      }
+    }
+  }
+  if (iuta && _ci_uff > 0) auta = 1;
+  
+  if (k == 0) {
+    return 0;
+  }
   
   if (!IsUTA() || _ci_uff < 0) {
-    return SaveIonization0(nlow, low, nup, up, fn);
+    return SaveIonization0(nlow, low, nup, up, auta, emin, emax, fn);
   }
   
   int *ufu0, nuf0, nuu0, ufmin0, ufmax0, uumin0, uumax0;  
@@ -2039,13 +2045,13 @@ int SaveIonization1(int nlow, int *low, int nup, int *up, char *fn) {
   if (nuf0 == 0 && nuf1 == 0) {
     if (nufu0 > 0) free(ufu0);
     if (nufu1 > 0) free(ufu1);
-    return SaveIonization0(nlow, low, nup, up, fn);
+    return SaveIonization0(nlow, low, nup, up, auta, emin, emax, fn);
   }
   if (nuu0 == 0 && nuu1 == 0) {
     if (_ci_uff == 0) {
       if (nufu0 > 0) free(ufu0);
       if (nufu1 > 0) free(ufu1);
-      return SaveIonization0(nlow, low, nup, up, fn);
+      return SaveIonization0(nlow, low, nup, up, auta, emin, emax, fn);
     }
   }
 
@@ -2080,7 +2086,7 @@ int SaveIonization1(int nlow, int *low, int nup, int *up, char *fn) {
       _ff_uci[i].params = NULL;
       _ff_uci[i].strength = NULL;
     }
-    r = SaveIonization0(nuf0, ufu0, nuf1, ufu1, NULL);
+    r = SaveIonization0(nuf0, ufu0, nuf1, ufu1, 1, emin, emax, NULL);
   }
   if (_nuf0 > 0 && _nuu1 > 0) {
     _fu_uci = malloc(sizeof(CI_RECORD)*_nuf0*_nuu1);
@@ -2091,7 +2097,7 @@ int SaveIonization1(int nlow, int *low, int nup, int *up, char *fn) {
       _fu_uci[i].params = NULL;
       _fu_uci[i].strength = NULL;
     }
-    r = SaveIonization0(nuf0, ufu0, nuu1, ufu1+nuf1, NULL);
+    r = SaveIonization0(nuf0, ufu0, nuu1, ufu1+nuf1, 1, emin, emax, NULL);
   }
   if (_nuu0 > 0 && _nuf1 > 0) {
     _uf_uci = malloc(sizeof(CI_RECORD)*_nuu0*_nuf1);
@@ -2102,11 +2108,11 @@ int SaveIonization1(int nlow, int *low, int nup, int *up, char *fn) {
       _uf_uci[i].params = NULL;
       _uf_uci[i].strength = NULL;
     }
-    r = SaveIonization0(nuu0, ufu0+nuf0, nuf1, ufu1, NULL);
+    r = SaveIonization0(nuu0, ufu0+nuf0, nuf1, ufu1, 1, emin, emax, NULL);
   }
   if (nufu0 > 0) free(ufu0);
   if (nufu1 > 0) free(ufu1);
-  r = SaveIonization0(nlow, low, nup, up, fn);
+  r = SaveIonization0(nlow, low, nup, up, auta, emin, emax, fn);
   if (_ff_uci) {
     for (i = 0; i < _nuf0*_nuf1; i++) {
       if (_ff_uci[i].params) free(_ff_uci[i].params);

@@ -7369,16 +7369,17 @@ static int gfac_tr_multipole_uta_pair(
             lev1->pb, lev2->pb, te, p1, p2, ks_ptr, pk0, pk1
         );
         if (k == 0) return 0;
-        double wb = gfac_level_gstat(lev1);
-        if (m != 0) wb = sqrt(wb);
+        double wb = gfac_level_gstat(lev1) * gfac_level_gstat(lev2);
         *strength *= wb;
+        if (m != 0) *strength = sqrt(*strength);
         rx->sci = 1.0;
         return k;
     }
 
     if (lev1->n_basis > 0) {
-        /* DLA -> UTA */
+        /* DLA -> UTA (FAC #868+: TRMultipoleUTA0 returns reduced S / (G1 * G2)) */
         SYMMETRY *sym = GetSymmetry(lev1->pj);
+        double g2 = gfac_level_gstat(lev2);
         double sum_w = 0.0, wm = 0.0, xe = 0.0, xe2 = 0.0, xs = 0.0;
         int kg0 = -1, kc0 = -1, k_last = 0, mk = 0, k0 = -1, k1 = -1;
         double si = 0.0;
@@ -7396,15 +7397,14 @@ static int gfac_tr_multipole_uta_pair(
             }
             if (k_last == 0) continue;
             double c2 = lev1->mixing[t] * lev1->mixing[t];
-            double wb0 = (j1 + 1.0) * c2;
+            double wb0 = (j1 + 1.0) * g2 * c2;
             if (wb0 > wm) {
                 wm = wb0;
                 mk = k_last;
                 *pk0 = k0;
                 *pk1 = k1;
             }
-            double sval = (m != 0) ? (si * si) : si;
-            double wb = wb0 * sval;
+            double wb = wb0 * si;
             if (wb <= 0.0) continue;
             double e_eff = (rx0.energy > 0.0) ? (double)rx0.energy : te;
             double sd_eff = (double)rx0.sdev;
@@ -7426,7 +7426,7 @@ static int gfac_tr_multipole_uta_pair(
         return mk;
     }
 
-    /* UTA -> DLA */
+    /* UTA -> DLA (FAC #868+: TRMultipoleUTA0 returns reduced S / (G1 * G2)) */
     SYMMETRY *sym = GetSymmetry(lev2->pj);
     double g1 = gfac_level_gstat(lev1);
     double sum_w = 0.0, wm = 0.0, xe = 0.0, xe2 = 0.0, xs = 0.0;
@@ -7436,8 +7436,6 @@ static int gfac_tr_multipole_uta_pair(
     for (int t = 0; t < lev2->n_basis; t++) {
         STATE *s = (STATE *)ArrayGet(&(sym->states), lev2->basis[t]);
         if (!s || s->kgroup < 0) continue;
-        CONFIG *cfg = GetConfig(s);
-        if (!cfg || fabs(cfg->sweight) <= 0.0) continue;
         if (s->kgroup != kg1 || s->kcfg != kc1) {
             k_last = TRMultipoleUTA0(
                 &si, &rx0, m, lev1->iham, s->kgroup,
@@ -7448,15 +7446,14 @@ static int gfac_tr_multipole_uta_pair(
         }
         if (k_last == 0) continue;
         double c2 = lev2->mixing[t] * lev2->mixing[t];
-        double wb0 = g1 * c2 * ((j2 + 1.0) / fabs(cfg->sweight));
+        double wb0 = g1 * (j2 + 1.0) * c2;
         if (wb0 > wm) {
             wm = wb0;
             mk = k_last;
             *pk0 = k0;
             *pk1 = k1;
         }
-        double sval = (m != 0) ? (si * si) : si;
-        double wb = wb0 * sval;
+        double wb = wb0 * si;
         if (wb <= 0.0) continue;
         double e_eff = (rx0.energy > 0.0) ? (double)rx0.energy : te;
         double sd_eff = (double)rx0.sdev;

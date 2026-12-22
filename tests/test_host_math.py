@@ -472,6 +472,46 @@ def test_gfac_inp_cli_converter_and_runner(tmp_path) -> None:
     assert pkg.verify_thermodynamic_closure()["passed"]
 
 
+def test_superconfiguration_sc_fs_hybrid_sum_rule() -> None:
+    """Verify FAC #868/#869 superconfiguration `3a1` (`nr == 2`) <-> fine-structure DLA sum rule across TR/CE/RR/CI."""
+    from gfac import GFacSession
+
+    te = np.geomspace(50.0, 2000.0, 6)
+    # 1. Pure relativistic UTA reference: 1s2 2s1 / 1s2 2p1 + all 1s2 3*1 subshells
+    s_uta = GFacSession("Ne", device="cpu", omp_threads=1, uta=True)
+    s_uta.config("n2", "1s2 2s1", "1s2 2p1")
+    s_uta.config("n3", "1s2 3*1")
+    s_uta.config("he", "1s2")
+    s_uta.optimize_radial(["n2"], config_energy=True)
+    l_uta, _, _ = s_uta.solve_structure(["n2", "n3"])
+    l_he_u, _, _ = s_uta.solve_structure(["he"])
+    tr_uta, _ = s_uta.compute_transitions(l_uta, low_groups=["n2"], up_groups=["n3"])
+    ce_uta, _ = s_uta.compute_ce(l_uta, low_groups=["n2"], up_groups=["n3"], te_grid_ev=te)
+    rr_uta, _ = s_uta.compute_rr(l_uta, l_he_u, bound_groups=["n3"], free_groups=["he"])
+    ci_uta, _ = s_uta.compute_ci(l_uta, l_he_u, bound_groups=["n3"], free_groups=["he"], te_grid_ev=te)
+
+    # 2. Hybrid Fine-Structure DLA (n=2) + Superconfiguration `1s2 3a1` (`nr == 2`, 1 super-level of g=18!)
+    s_sc = GFacSession("Ne", device="cpu", omp_threads=1, uta=False)
+    s_sc.config("n2", "1s2 2s1", "1s2 2p1", uta=False)
+    s_sc.config("n3_sc", "1s2 3a1", uta=True)
+    s_sc.config("he", "1s2", uta=False)
+    s_sc.optimize_radial(["n2"], config_energy=True)
+    l_sc, _, _ = s_sc.solve_structure(["n2", "n3_sc"])
+    l_he_s, _, _ = s_sc.solve_structure(["he"])
+    assert int(np.sum(l_sc.is_uta)) == 1 and float(l_sc.g_stat[l_sc.is_uta][0]) == 18.0
+
+    tr_sc, _ = s_sc.compute_transitions(l_sc, low_groups=["n2"], up_groups=["n3_sc"])
+    ce_sc, _ = s_sc.compute_ce(l_sc, low_groups=["n2"], up_groups=["n3_sc"], te_grid_ev=te)
+    rr_sc, _ = s_sc.compute_rr(l_sc, l_he_s, bound_groups=["n3_sc"], free_groups=["he"])
+    ci_sc, _ = s_sc.compute_ci(l_sc, l_he_s, bound_groups=["n3_sc"], free_groups=["he"], te_grid_ev=te)
+
+    # Total n=2 -> n=3 sum(gf) and sum(Omega_CE) must match within < 2% relativistic energy splitting!
+    assert abs(float(np.sum(tr_sc.gf)) - float(np.sum(tr_uta.gf))) / float(np.sum(tr_uta.gf)) < 0.02
+    assert abs(float(np.sum(ce_sc.upsilon[:, -1])) - float(np.sum(ce_uta.upsilon[:, -1]))) / float(np.sum(ce_uta.upsilon[:, -1])) < 0.03
+    assert rr_sc.n_channels == 1 and ci_sc.n_channels == 1
+    assert abs(float(ci_sc.upsilon[0, -1]) - float(np.sum(ci_uta.upsilon[:, -1]))) / float(np.sum(ci_uta.upsilon[:, -1])) < 0.03
+
+
 
 
 

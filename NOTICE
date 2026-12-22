@@ -16,7 +16,7 @@ Third-Party / Upstream Attribution
    `gFAC` vendors the relativistic configuration parser, Dirac-Fock-Slater
    self-consistent central potential (`OptimizeRadial`), bound-orbital radial
    solver, and Racah-Wigner angular recoupling libraries from Ming Feng Gu's
-   Flexible Atomic Code (`fac`, commit `40a8f70` / #867) under `csrc/`, with
+   Flexible Atomic Code (`fac`, commit `6623924` / #870) under `csrc/`, with
    `csrc/python/fac.c` adapted to initialize as `gfac._fac` (`PyInit__fac`).
 
    All users publishing scientific results computed with `gFAC` should cite
